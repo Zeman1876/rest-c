@@ -61,6 +61,15 @@ namespace Auth {
         return r == "admin" || r == "owner";
     }
 
+    // [FIX] RBAC: может ли actor_role управлять target_role.
+    // owner — всем; admin — только группе user; user — никому.
+    // Управление собой (target == name) проверяется отдельно в обработчике.
+    inline bool can_manage(const string& actor_role, const string& target_role) {
+        if (actor_role == "owner") return true;
+        if (actor_role == "admin") return target_role == "user";
+        return false;
+    }
+
     inline void init_routes(Server& svr) {
 
         // ─── 1. Регистрация ─────────────────────────────────────────────────
@@ -153,7 +162,9 @@ namespace Auth {
         // ─── 5. Список пользователей (admin/owner) ──────────────────────────
         svr.Get("/api/v1.1/auth/users", [](const Request& req, Response& res) {
             string role, name;
-            if (!auth(req, role, name) || !admin(role)) { res.status = 403; return; }
+            // [FIX] RBAC: нет токена — 401, нет прав — 403
+            if (!auth(req, role, name)) { res.status = 401; return; }
+            if (!admin(role)) { res.status = 403; return; }
 
             JArr arr;
             for (auto& r : db_all("SELECT id,username,role FROM users;")) {
@@ -176,44 +187,86 @@ namespace Auth {
             string np = jget(req.body, "new_password");
 
             JObj o;
-            if (target != name && !admin(role)) {
-                res.status = 403; o.str("error", "Forbidden");
-            } else if (np.size() < 4) {
-                res.status = 400; o.str("error", "Password too short");
-            } else if (db_run("UPDATE users SET password=? WHERE username=?;",
-                              {hash_password(np), target})) {
+
+            // [FIX] RBAC: целевой пользователь должен существовать
+            auto tr = db_row("SELECT role FROM users WHERE username=?;", {target});
+            if (tr.empty()) {
+                res.status = 404;
+                o.str("error", "User not found");
+                res.set_content(o.str(), "application/json");
+                return;
+            }
+            string target_role = tr[0];
+
+            // [FIX] RBAC: себе — можно, чужому — только через can_manage
+            // owner — всем; admin — только user; user — никому
+            if (target != name && !can_manage(role, target_role)) {
+                res.status = 403;
+                o.str("error", "Forbidden");
+                res.set_content(o.str(), "application/json");
+                return;
+            }
+
+            if (np.size() < 4) {
+                res.status = 400;
+                o.str("error", "Password too short");
+                res.set_content(o.str(), "application/json");
+                return;
+            }
+
+            if (db_run("UPDATE users SET password=? WHERE username=?;",
+                       {hash_password(np), target})) {
                 write_log("SUCCESS", "Password changed: " + target);
                 o.str("status", "Password updated");
             } else {
-                res.status = 500; o.str("error", "DB error");
+                res.status = 500;
+                o.str("error", "DB error");
             }
             res.set_content(o.str(), "application/json");
         });
 
         // ─── 7. Удаление пользователя (admin/owner) ─────────────────────────
-                // ─── 7. Удаление пользователя (admin/owner) ─────────────────────────
         svr.Delete("/api/v1.1/auth/users", [](const Request& req, Response& res) {
             string role, name;
-            if (!auth(req, role, name) || !admin(role)) { res.status = 403; return; }
+            // [FIX] RBAC: нет токена — 401, нет прав — 403
+            if (!auth(req, role, name)) { res.status = 401; return; }
+            if (!admin(role)) { res.status = 403; return; }
 
             string target = jget(req.body, "username");
 
             JObj o;
+
             // Защита от удаления владельца и пустого имени.
             if (target.empty() || target == "owner1") {
                 res.status = 400;
                 o.str("error", "Invalid target");
+                res.set_content(o.str(), "application/json");
+                return;
             }
+
             // Проверяем, что пользователь существует, ДО удаления.
-            else if (db_row("SELECT id FROM users WHERE username=?;", {target}).empty()) {
+            auto tr = db_row("SELECT role FROM users WHERE username=?;", {target});
+            if (tr.empty()) {
                 res.status = 404;
                 o.str("error", "User not found");
+                res.set_content(o.str(), "application/json");
+                return;
             }
-            else if (db_run("DELETE FROM users WHERE username=?;", {target})) {
+            string target_role = tr[0];
+
+            // [FIX] RBAC: admin может удалять только user;
+            // owner — всех, кроме owner1.
+            if (role == "admin" && !can_manage(role, target_role)) {
+                res.status = 403;
+                o.str("error", "Forbidden");
+                res.set_content(o.str(), "application/json");
+                return;
+            }
+
+            if (db_run("DELETE FROM users WHERE username=?;", {target})) {
                 write_log("SUCCESS", "User deleted: " + target);
                 o.str("status", "User deleted");
-            }
-            else {
+            } else {
                 res.status = 500;
                 o.str("error", "DB error");
             }
