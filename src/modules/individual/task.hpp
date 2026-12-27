@@ -15,6 +15,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // #include "variant_roi.hpp"
 #include "variant_mine.hpp"
+#include "variant_tests.hpp"
 
 namespace Individual {
     using namespace std;
@@ -72,6 +73,26 @@ namespace Individual {
                 arr.add(o.str());
             }
             res.set_content(arr.str(), "application/json");
+        });
+        // ─── GET /admin/run-tests-individual ────────────────────────────────
+        svr.Get("/api/v1.1/admin/run-tests-individual", [](const Request& req, Response& res) {
+            string role, name;
+            int uid = Auth::auth(req, role, name);
+            if (!uid) { res.status = 401; return; }
+
+            if (role != "admin" && role != "owner") {
+                res.status = 403;
+                JObj o; o.str("error", "Forbidden");
+                res.set_content(o.str(), "application/json");
+                return;
+            }
+
+            int passed = run_variant_tests();
+
+            JObj o;
+            o.int_("passed", passed);
+            o.int_("total", 20);
+            res.set_content(o.str(), "application/json");
         });
     }
 }

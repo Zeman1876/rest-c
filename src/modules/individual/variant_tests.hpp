@@ -3,15 +3,11 @@
 
 #pragma once
 
-#include "src/modules/individual/variant_mine.hpp"
+#include "variant_mine.hpp"   // подключаем модуль варианта (относительный путь)
 #include <vector>
 #include <string>
-
-// Структура результата одного теста
-struct TestResult {
-    bool passed;        // прошёл ли тест
-    std::string name;   // название теста
-};
+#include <cmath>
+#include <sstream>
 
 // Вспомогательная функция сравнения двух массивов
 inline bool arrays_equal(const std::vector<double>& a, const std::vector<double>& b) {
@@ -22,180 +18,141 @@ inline bool arrays_equal(const std::vector<double>& a, const std::vector<double>
     return true;
 }
 
-// Запуск всех 20 тестов. Возвращает количество пройденных тестов.
-inline int run_variant_tests(std::vector<TestResult>& results) {
+// Вспомогательная функция: валидация через validate, которая возвращает строку ошибки
+inline bool is_valid(const TaskVariant::Input& in) {
+    return TaskVariant::validate(in).empty();
+}
+
+// Запуск всех 20 тестов. Возвращает количество пройденных.
+inline int run_variant_tests() {
     int passed = 0;
 
-    // Тест 1: пустой массив — валидация должна вернуть false
+    // 1. Пустой массив — валидация должна вернуть ошибку
     {
         TaskVariant::Input in{{}, "asc"};
-        std::string err;
-        bool ok = TaskVariant::validate(in, err);
-        results.push_back({!ok, "1. Пустой массив"});
-        if (!ok) ++passed;
+        if (!is_valid(in)) ++passed;
     }
-    // Тест 2: массив из одного элемента — сортировка не меняет, счётчики 0
+    // 2. Один элемент — сортировка не меняет, счётчики 0
     {
         TaskVariant::Input in{{42}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{42} &&
-                           out.comparisons == 0 && out.swaps == 0,
-                           "2. Один элемент"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {42}) &&
+            out.comparisons == 0 && out.swaps == 0) ++passed;
     }
-    // Тест 3: уже отсортированный массив — swaps = 0
+    // 3. Уже отсортированный массив — swaps = 0
     {
         TaskVariant::Input in{{1,2,3,4,5}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2,3,4,5} &&
-                           out.swaps == 0, "3. Уже отсортирован"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2,3,4,5}) &&
+            out.swaps == 0) ++passed;
     }
-    // Тест 4: обратный порядок — 10 обменов для 5 элементов
+    // 4. Обратный порядок — 10 сравнений, 10 обменов
     {
         TaskVariant::Input in{{5,4,3,2,1}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2,3,4,5} &&
-                           out.comparisons == 10 && out.swaps == 10,
-                           "4. Обратный порядок"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2,3,4,5}) &&
+            out.comparisons == 10 && out.swaps == 10) ++passed;
     }
-    // Тест 5: дубликаты
+    // 5. Дубликаты
     {
         TaskVariant::Input in{{7,7,7,7}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{7,7,7,7} &&
-                           out.swaps == 0, "5. Дубликаты"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {7,7,7,7}) && out.swaps == 0) ++passed;
     }
-    // Тест 6: отрицательные и дробные числа
+    // 6. Отрицательные и дробные числа
     {
         TaskVariant::Input in{{-3.5, 0.0, 2.1, -1.2}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({arrays_equal(out.sorted_array, {-3.5,-1.2,0.0,2.1}),
-                           "6. Отрицательные и дробные"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {-3.5,-1.2,0.0,2.1})) ++passed;
     }
-    // Тест 7: сортировка по убыванию
+    // 7. Сортировка по убыванию
     {
         TaskVariant::Input in{{5,3,8,1}, "desc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{8,5,3,1},
-                           "7. По убыванию"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {8,5,3,1})) ++passed;
     }
-    // Тест 8: контрольный пример [5,3,8,1,9,2] — 15 сравнений, 8 обменов
+    // 8. Контрольный пример [5,3,8,1,9,2] — 15 сравнений, 8 обменов
     {
         TaskVariant::Input in{{5,3,8,1,9,2}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2,3,5,8,9} &&
-                           out.comparisons == 15 && out.swaps == 8,
-                           "8. Контрольный пример"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2,3,5,8,9}) &&
+            out.comparisons == 15 && out.swaps == 8) ++passed;
     }
-    // Тест 9: неверный order — валидация false
+    // 9. Неверный order
     {
         TaskVariant::Input in{{1,2,3}, "up"};
-        std::string err;
-        bool ok = TaskVariant::validate(in, err);
-        results.push_back({!ok, "9. Неверный order"});
-        if (!ok) ++passed;
+        if (!is_valid(in)) ++passed;
     }
-    // Тест 10: длина 1001 — валидация false
+    // 10. Длина 1001 — валидация false
     {
         TaskVariant::Input in;
         in.array.resize(1001, 1.0);
         in.order = "asc";
-        std::string err;
-        bool ok = TaskVariant::validate(in, err);
-        results.push_back({!ok, "10. Длина 1001"});
-        if (!ok) ++passed;
+        if (!is_valid(in)) ++passed;
     }
-    // Тест 11: длина 1000 — валидация true
+    // 11. Длина 1000 — валидация true
     {
         TaskVariant::Input in;
         in.array.resize(1000, 1.0);
         in.order = "asc";
-        std::string err;
-        bool ok = TaskVariant::validate(in, err);
-        results.push_back({ok, "11. Длина 1000"});
-        if (ok) ++passed;
+        if (is_valid(in)) ++passed;
     }
-    // Тест 12: два элемента [2,1] — 1 сравнение, 1 обмен
+    // 12. Два элемента [2,1]
     {
         TaskVariant::Input in{{2,1}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2} &&
-                           out.comparisons == 1 && out.swaps == 1,
-                           "12. Два элемента"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2}) &&
+            out.comparisons == 1 && out.swaps == 1) ++passed;
     }
-    // Тест 13: два элемента уже по порядку [1,2] — 1 сравнение, 0 обменов
+    // 13. Два элемента [1,2]
     {
         TaskVariant::Input in{{1,2}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2} &&
-                           out.comparisons == 1 && out.swaps == 0,
-                           "13. Два по порядку"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2}) &&
+            out.comparisons == 1 && out.swaps == 0) ++passed;
     }
-    // Тест 14: массив из 3 элементов [3,2,1] — 3 сравнения, 3 обмена
+    // 14. Три элемента [3,2,1]
     {
         TaskVariant::Input in{{3,2,1}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2,3} &&
-                           out.comparisons == 3 && out.swaps == 3,
-                           "14. Три элемента"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2,3}) &&
+            out.comparisons == 3 && out.swaps == 3) ++passed;
     }
-    // Тест 15: сортировка по убыванию с дубликатами
+    // 15. Убывание с дубликатами
     {
         TaskVariant::Input in{{3,1,2,1}, "desc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{3,2,1,1},
-                           "15. Убывание с дубликатами"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {3,2,1,1})) ++passed;
     }
-    // Тест 16: пустой order — валидация false
+    // 16. Пустой order
     {
         TaskVariant::Input in{{1,2,3}, ""};
-        std::string err;
-        bool ok = TaskVariant::validate(in, err);
-        results.push_back({!ok, "16. Пустой order"});
-        if (!ok) ++passed;
+        if (!is_valid(in)) ++passed;
     }
-    // Тест 17: отрицательные числа по убыванию
+    // 17. Отрицательные по убыванию
     {
         TaskVariant::Input in{{-1,-5,-3}, "desc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{-1,-3,-5},
-                           "17. Отрицательные по убыванию"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {-1,-3,-5})) ++passed;
     }
-    // Тест 18: одинаковые элементы по убыванию — swaps = 0
+    // 18. Одинаковые по убыванию
     {
         TaskVariant::Input in{{5,5,5}, "desc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{5,5,5} &&
-                           out.swaps == 0, "18. Одинаковые по убыванию"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {5,5,5}) && out.swaps == 0) ++passed;
     }
-    // Тест 19: длина 4, [4,1,3,2] — проверка результата
+    // 19. Четыре элемента
     {
         TaskVariant::Input in{{4,1,3,2}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{1,2,3,4},
-                           "19. Четыре элемента"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {1,2,3,4})) ++passed;
     }
-    // Тест 20: массив с очень большими числами
+    // 20. Большие числа
     {
         TaskVariant::Input in{{1e9, -1e9, 0}, "asc"};
         TaskVariant::Output out = TaskVariant::calculate(in);
-        results.push_back({out.sorted_array == std::vector<double>{-1e9,0,1e9},
-                           "20. Большие числа"});
-        if (results.back().passed) ++passed;
+        if (arrays_equal(out.sorted_array, {-1e9, 0, 1e9})) ++passed;
     }
 
-    return passed; // возвращаем количество пройденных тестов
+    return passed; // количество пройденных тестов
 }
