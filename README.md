@@ -1,9 +1,12 @@
-# Описание проекта (REST-API C++ RBAC)
+# Система сортировки данных методом последовательного обмена
 
-Проект собирается **без внешних зависимостей** (кроме SQLite) и работает
-на Windows, Linux и macOS
+Курсовая работа по программированию — Ковпак Алексей Максимович, УИБО-11-25.
 
-[ТЗ для индивидуального выполнения](https://github.com/mal-corp/rest-c/blob/main/src/modules/individual/README.md)
+Учебный REST-API C++17 (RBAC), на основе проекта [mal-corp/rest-c](https://github.com/mal-corp/rest-c).
+
+Проект собирается **без внешних зависимостей** (кроме SQLite) и работает на Windows, Linux и macOS.
+
+[ТЗ для индивидуального выполнения](src/modules/individual/README.md)
 
 ---
 
