@@ -63,32 +63,31 @@ curl -X POST http://localhost:8080/api/v1.1/works/calc-individual \
 
 ```
 REST-API/
-├── CMakeLists.txt                          Сборка
-├── main.cpp                                Точка входа + middleware
-├── README.md                               Этот файл
+├── CMakeLists.txt                  Сборка
+├── main.cpp                        Точка входа + middleware
+├── README.md                       Этот файл
 └── src/
-    ├── json.hpp                            Сборка JSON-ответов
-    ├── crypto.hpp                          SHA-256, пароли, токены
-    ├── database.hpp                        Работа с SQLite + конфиг
+    ├── json.hpp                    Сборка JSON-ответов
+    ├── crypto.hpp                  SHA-256, пароли, токены
+    ├── database.hpp                Работа с SQLite + конфиг
     │
     ├── routes/
-    │   ├── auth.hpp                        8 эндпоинтов авторизации
-    │   └── public.hpp                      Счётчики, история, admin-эндпоинты
+    │   ├── auth.hpp                8 эндпоинтов авторизации
+    │   └── public.hpp              Счётчики, история, admin-эндпоинты
     │
     ├── modules/
     │   ├── example/
-    │   │   └── stats.hpp                   Демо: статистика (как пример)
-│   │   └── individual/
-│   │       ├── task.hpp                   Каркас индивидуального задания (не трогать)
-│   │       ├── variant_mine.hpp           Модуль сортировки методом последовательного обмена
-│   │       ├── variant_tests.hpp          20 автотестов варианта
-│   │       └── README.md                  ТЗ-Инструкция к выполнению
+    │   │   └── stats.hpp           Демо: статистика (как пример)
+    │   └── individual/
+    │       ├── task.hpp            Каркас индивидуального задания (не трогать)
+    │       ├── variant_mine.hpp    Модуль сортировки методом последовательного обмена
+    │       ├── variant_tests.hpp   20 автотестов варианта
+    │       └── README.md           ТЗ-инструкция к выполнению
     │
     └── lib/
-        ├── httplib.h                       Сторонний HTTP-движок
-        └── sqlite_loader.hpp               Загрузчик SQLite
+        ├── httplib.h               Сторонний HTTP-движок
+        └── sqlite_loader.hpp       Загрузчик SQLite
 ```
-
 
 ---
 
