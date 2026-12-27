@@ -28,6 +28,37 @@
 
 ---
 
+## Индивидуальный модуль: сортировка методом последовательного обмена
+
+**Тема:** Система сортировки данных методом последовательного обмена (пузырьковая сортировка).
+
+**Файл модуля:** `src/modules/individual/variant_mine.hpp`.
+
+**Функции (namespace `TaskVariant`):**
+- `parse` — разбор JSON-тела запроса (`array`, `order`);
+- `validate` — проверка данных (непустой массив, длина ≤ 1000, `order` ∈ {"asc","desc"});
+- `calculate` — сортировка методом последовательного обмена, подсчёт `comparisons` и `swaps`;
+- `to_json` — формирование JSON-ответа.
+
+**Эндпоинты:**
+- `POST /api/v1.1/works/calc-individual` — выполнить сортировку;
+- `GET /api/v1.1/works/history-individual` — история расчётов.
+
+**Пример запроса:**
+```bash
+curl -X POST http://localhost:8080/api/v1.1/works/calc-individual \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <токен>" \
+  -d "{\"array\":[5,3,8,1,9,2],\"order\":\"asc\"}"
+```
+
+**Ожидаемый ответ:**
+```json
+{"sorted_array":[1,2,3,5,8,9],"comparisons":15,"swaps":8}
+```
+
+---
+
 ## Структура проекта
 
 ```
@@ -47,10 +78,11 @@ REST-API/
     ├── modules/
     │   ├── example/
     │   │   └── stats.hpp                   Демо: статистика (как пример)
-    │   └── individual/
-    │       ├── task.hpp                    Каркас индивидуального задания (не трогать)
-    │       ├── variant_roi.hpp             Пример: ROMI/ROAS
-    │       └── README.md                   ТЗ-Инструкция к выполнению
+│   │   └── individual/
+│   │       ├── task.hpp                   Каркас индивидуального задания (не трогать)
+│   │       ├── variant_mine.hpp           Модуль сортировки методом последовательного обмена
+│   │       ├── variant_tests.hpp          20 автотестов варианта
+│   │       └── README.md                  ТЗ-Инструкция к выполнению
     │
     └── lib/
         ├── httplib.h                       Сторонний HTTP-движок
